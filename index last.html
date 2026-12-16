@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fc4c02">
+<title>Calories recalculées</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14161a);--card:light-dark(#f4f5f7,#1f2228);--ink:light-dark(#15171a,#eceef1);--mute:light-dark(#5d636c,#9aa1ab);--line:light-dark(#dfe2e6,#2f333b);--acc:#fc4c02}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--acc);color:#fff;padding:18px 16px 16px}
+header h1{margin:0;font-size:24px;line-height:1.1}
+header p{margin:4px 0 0;font-size:14px;opacity:.9}
+main{max-width:720px;margin:0 auto;padding:12px 16px 48px}
+section{margin:14px 0}
+h2{font-size:19px;margin:18px 0 8px}
+.card{background:var(--card);border-radius:12px;padding:14px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input,select{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.big-btn{width:100%;font-size:18px;min-height:56px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+ol{padding-left:20px;margin:6px 0}ol li{margin:6px 0}
+.act{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border-radius:10px;padding:12px;margin:8px 0;font-weight:400}
+.act b{display:block;font-size:16px}
+.act span{font-size:14px;color:var(--mute)}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.big div{background:var(--card);border-radius:12px;padding:12px}
+.big small{display:block;font-size:13px;color:var(--mute)}
+.big strong{font-size:28px;line-height:1.1}
+.note{font-size:14px;color:var(--mute)}
+.warn{font-size:14px;border-left:3px solid var(--acc);padding:6px 10px;background:var(--card);border-radius:0 8px 8px 0}
+.err{color:#fff;background:#b3261e;padding:10px 12px;border-radius:8px}
+.ok{font-size:14px;padding:8px 12px;border-radius:8px;background:var(--card)}
+.bar{display:grid;grid-template-columns:3em minmax(0,1fr) 3.5em;align-items:center;gap:8px;font-size:14px;margin:4px 0}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--acc)}
+.sum{font-size:18px}
+.seg{display:flex;gap:6px;margin-bottom:10px}.seg button{flex:1;background:var(--card);color:var(--ink);border:1px solid var(--line);min-height:40px;padding:6px}.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tiles div{background:var(--card);border-radius:12px;padding:12px}.tiles small{display:block;font-size:13px;color:var(--mute)}.tiles strong{font-size:26px;line-height:1.15}
+.panel{background:var(--card);border-radius:12px;padding:14px;margin-top:12px}
+.panel h3{margin:0 0 4px;font-size:16px}
+.chart{display:flex;align-items:flex-end;gap:3px;height:170px;margin-top:10px}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;cursor:pointer;background:none;border:0;padding:0;min-height:0;border-radius:0}
+.col .bars{flex:1;display:flex;align-items:flex-end;gap:1px}
+.col i{flex:1;display:block;border-radius:3px 3px 0 0;background:var(--acc)}
+.col i.m{background:var(--mute);opacity:.55}
+.col span{font-size:11px;color:var(--mute);text-align:center;height:16px;line-height:16px;font-weight:400}
+.col.sel i{outline:2px solid var(--ink)}
+.leg{font-size:13px;color:var(--mute)}.leg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}
+.line{width:100%;height:150px;display:block;margin-top:8px}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+details{margin-top:8px}summary{cursor:pointer;min-height:36px;font-weight:600}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Calories recalculées</h1>
+  <p>Vos séances, recalculées à partir de votre fréquence cardiaque</p>
+</header>
+<main>
+  <div id="msg"></div>
+
+  <section id="imp">
+    <input id="file" type="file" multiple>
+    <label for="file" class="btn big-btn">Importer des séances</label>
+    <p class="note" id="prog"></p>
+    <details class="card">
+      <summary>Tout l'historique d'un coup (archive Strava par e-mail)</summary>
+      <ol>
+        <li>Dans Chrome, ouvrez <b>strava.com</b>. Menu ⋮ → cochez <b>Version pour ordinateur</b>.</li>
+        <li>Votre photo en haut à droite → <b>Paramètres</b> → <b>Mon compte</b>.</li>
+        <li>Tout en bas : <b>Télécharger ou supprimer votre compte</b> → <b>Commencer</b> → <b>Demander votre archive</b>.</li>
+        <li>Strava vous envoie un e-mail avec un lien (cela peut prendre quelques heures). Téléchargez le fichier <b>.zip</b>.</li>
+        <li>Revenez ici, touchez <b>Importer des séances</b> et choisissez ce .zip. Les séances déjà importées ne sont pas dupliquées.</li>
+      </ol>
+      <p class="note">Refaites la demande de temps en temps pour ajouter vos nouvelles séances.</p>
+    </details>
+    <details class="card" id="aide">
+      <summary>Une seule séance</summary>
+      <ol>
+        <li>Dans Chrome, ouvrez <b>strava.com</b>. Menu ⋮ → cochez <b>Version pour ordinateur</b>.</li>
+        <li>Ouvrez la séance voulue (Tableau de bord → votre activité).</li>
+        <li>Touchez le bouton <b>…</b> (à gauche de la page) → <b>Exporter le fichier d'origine</b>. S'il ne marche pas : <b>Exporter GPX</b>.</li>
+        <li>Revenez ici, touchez <b>Importer des séances</b> et choisissez le fichier dans « Téléchargements ». Vous pouvez en choisir plusieurs d'un coup.</li>
+      </ol>
+      <p class="note">Le fichier n'est envoyé nulle part : tout le calcul se fait dans votre téléphone.</p>
+    </details>
+  </section>
+
+  <section>
+    <details class="card" id="profBox">
+      <summary id="profT">Mon profil</summary>
+      <div class="grid">
+        <div><label for="sexe">Sexe</label><select id="sexe"><option value="h">Homme</option><option value="f">Femme</option></select></div>
+        <div><label for="age">Âge (ans)</label><input id="age" type="number" inputmode="numeric" min="10" max="100"></div>
+        <div><label for="poids">Poids (kg)</label><input id="poids" type="number" inputmode="decimal" step="0.1"></div>
+        <div><label for="taille">Taille (cm)</label><input id="taille" type="number" inputmode="numeric"></div>
+        <div><label for="fcmax">FC max (bpm)</label><input id="fcmax" type="number" inputmode="numeric" placeholder="ex. 185"></div>
+        <div><label for="fcrep">FC repos (bpm)</label><input id="fcrep" type="number" inputmode="numeric" placeholder="ex. 55"></div>
+      </div>
+      <label for="coef">Coefficient correcteur personnel</label>
+      <input id="coef" type="number" inputmode="decimal" step="0.01" value="1">
+      <p class="note">Laissez 1. Ajustez-le seulement après quelques semaines de suivi de votre poids (ex. 0,9 si le calcul surestime).</p>
+      <div class="row"><button id="saveP">Enregistrer le profil</button></div>
+    </details>
+  </section>
+
+  <section id="detail" hidden></section>
+
+  <section id="dash" hidden>
+    <h2>Mes performances</h2>
+    <div class="seg" id="per">
+      <button data-p="3">3 mois</button><button data-p="12">12 mois</button><button data-p="all">Tout</button>
+    </div>
+    <div id="dashOut"></div>
+  </section>
+
+  <section id="hist" hidden>
+    <h2>Mes séances analysées</h2>
+    <div id="sum"></div>
+    <div id="acts"></div>
+    <div class="row"><button id="more" class="sec" hidden>Afficher plus</button></div>
+    <div class="row"><button id="wipe" class="sec">Effacer l'historique</button></div>
+  </section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const S = {
+  get(k, d) { try { const v = localStorage.getItem('cal_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('cal_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kcal = n => Math.round(n).toLocaleString('fr-FR');
+const fmtDur = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`; };
+const fmtDate = t => t ? new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'Date inconnue';
+
+function msg(t, kind) { $('msg').innerHTML = t ? `<p class="${kind || 'warn'}">${esc(t)}</p>` : ''; }
+
+/* ---------- Profil ---------- */
+const FIELDS = ['sexe', 'age', 'poids', 'taille', 'fcmax', 'fcrep', 'coef'];
+function profil() {
+  const p = S.get('profil', {});
+  return { sexe: p.sexe || 'h', age: +p.age || 0, poids: +p.poids || 0, taille: +p.taille || 0, fcmax: +p.fcmax || 0, fcrep: +p.fcrep || 0, coef: +p.coef || 1 };
+}
+const profilOk = p => p.age > 0 && p.poids > 0 && p.taille > 0;
+function loadProfil() {
+  const p = S.get('profil', {});
+  FIELDS.forEach(f => { if (p[f] !== undefined && p[f] !== '') $(f).value = p[f]; });
+  const ok = profilOk(profil());
+  $('profBox').open = !ok;
+  $('profT').textContent = ok ? 'Mon profil' : 'Mon profil (à remplir d\'abord)';
+}
+$('saveP').addEventListener('click', () => {
+  const p = {};
+  FIELDS.forEach(f => { p[f] = $(f).value; });
+  S.set('profil', p);
+  if (!profilOk(profil())) { msg('Renseignez au moins l\'âge, le poids et la taille.', 'err'); return; }
+  msg('Profil enregistré. Les calculs sont mis à jour.', 'ok');
+  loadProfil();
+  renderHist();
+  if (current) showDetail(current);
+});
+
+/* ---------- Calcul ---------- */
+// Métabolisme de base (Mifflin-St Jeor), kcal/jour
+const bmr = p => 10 * p.poids + 6.25 * p.taille - 5 * p.age + (p.sexe === 'h' ? 5 : -161);
+// Keytel et al. 2005, kcal/min
+function keytel(hr, p) {
+  const v = p.sexe === 'h'
+    ? -55.0969 + 0.6309 * hr + 0.1988 * p.poids + 0.2017 * p.age
+    : -20.4022 + 0.4472 * hr - 0.1263 * p.poids + 0.074 * p.age;
+  return v / 4.184;
+}
+// hist = { bpm: secondes }
+function calc(hist, p) {
+  const rest = bmr(p) / 1440;
+  const fcmax = p.fcmax || (208 - 0.7 * p.age);
+  let tot = 0, dur = 0, sum = 0;
+  const zones = [0, 0, 0, 0, 0];
+  for (const k in hist) {
+    const h = +k, s = hist[k];
+    tot += Math.max(keytel(h, p), rest) * s / 60;
+    dur += s; sum += h * s;
+    const pc = h / fcmax;
+    zones[pc < 0.6 ? 0 : pc < 0.7 ? 1 : pc < 0.8 ? 2 : pc < 0.9 ? 3 : 4] += s;
+  }
+  const repos = rest * dur / 60;
+  const actif = Math.max(0, (tot - repos) * p.coef);
+  return { total: actif + repos, actif, repos, dur, fcMoy: dur ? sum / dur : 0, zones, fcmax };
+}
+// Activités et valeurs MET (Compendium des activités physiques)
+const ACTS = [
+  ['badminton_l', 'Badminton loisir', 5.5], ['badminton_c', 'Badminton compétition', 7.0],
+  ['tennis', 'Tennis', 7.3], ['squash', 'Squash', 7.3], ['tdt', 'Tennis de table', 4.0],
+  ['foot', 'Football', 7.0], ['basket', 'Basket', 6.5],
+  ['course_l', 'Course lente (> 6 min/km)', 8.3], ['course', 'Course (5-6 min/km)', 9.8], ['course_r', 'Course rapide (< 5 min/km)', 11.5],
+  ['velo_l', 'Vélo tranquille', 5.8], ['velo', 'Vélo modéré', 7.5], ['velo_r', 'Vélo soutenu', 10.0],
+  ['marche', 'Marche', 3.5], ['marche_r', 'Marche rapide', 4.8], ['rando', 'Randonnée', 6.0],
+  ['natation', 'Natation modérée', 5.8], ['natation_r', 'Natation soutenue', 9.8],
+  ['muscu', 'Musculation modérée', 3.5], ['muscu_r', 'Musculation intense', 6.0], ['hiit', 'HIIT / circuit', 8.0],
+  ['elliptique', 'Elliptique', 5.0], ['aviron', 'Rameur', 7.0], ['yoga', 'Yoga', 2.5]
+];
+const ACT = Object.fromEntries(ACTS.map(a => [a[0], a]));
+const GUESS = { 'Course': 'course', 'Vélo': 'velo', 'Marche': 'marche', 'Randonnée': 'rando', 'Natation': 'natation', 'Musculation': 'muscu', 'HIIT': 'hiit', 'Tennis': 'tennis', 'Aviron': 'aviron', 'Raquette': 'badminton_l' };
+const actOf = x => ACT[x.act] || null;
+const metKcal = (x, r, p) => { const a = actOf(x); return a ? a[2] * p.poids * r.dur / 3600 : null; };
+const best = (x, r, p) => { const m = metKcal(x, r, p); return m ? (r.total + m) / 2 : r.total; };
+
+function toHist(time, hr) {
+  const hist = {};
+  for (let i = 1; i < time.length; i++) {
+    const dt = time[i] - time[i - 1];
+    if (dt <= 0 || dt > 30) continue;          // pause ou trou de données
+    const a = hr[i], b = hr[i - 1];
+    if (!(a > 30 && b > 30 && a < 250 && b < 250)) continue;
+    const h = Math.round((a + b) / 2);
+    hist[h] = (hist[h] || 0) + dt;
+  }
+  return hist;
+}
+
+/* ---------- Lecture des fichiers ---------- */
+const FIT_EPOCH = 631065600;
+const FIT_SPORTS = { 0: 'Autre', 1: 'Course', 2: 'Vélo', 4: 'Appareil fitness', 5: 'Natation', 8: 'Tennis', 10: 'Entraînement', 11: 'Marche', 12: 'Ski de fond', 13: 'Ski', 15: 'Aviron', 17: 'Randonnée', 20: 'Musculation', 62: 'HIIT', 64: 'Raquette' };
+const TXT_SPORTS = { running: 'Course', run: 'Course', biking: 'Vélo', cycling: 'Vélo', ride: 'Vélo', walking: 'Marche', walk: 'Marche', hiking: 'Randonnée', swimming: 'Natation', other: 'Autre' };
+
+function parseFit(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  const hs = u8[0];
+  const end = Math.min(hs + dv.getUint32(4, true), buf.byteLength);
+  const defs = {}, time = [], hr = [];
+  let pos = hs, last = 0, cal = 0, sport = null, start = null, sub = null;
+  while (pos < end) {
+    const h = u8[pos++];
+    let local, off = null;
+    if (h & 0x80) { local = (h >> 5) & 3; off = h & 0x1F; }
+    else {
+      local = h & 0x0F;
+      if (h & 0x40) {                                   // message de définition
+        const le = u8[pos + 1] === 0;
+        const gnum = dv.getUint16(pos + 2, le);
+        const n = u8[pos + 4]; pos += 5;
+        const fields = [];
+        for (let i = 0; i < n; i++) { fields.push([u8[pos], u8[pos + 1]]); pos += 3; }
+        let dev = 0;
+        if (h & 0x20) { const nd = u8[pos++]; for (let i = 0; i < nd; i++) { dev += u8[pos + 1]; pos += 3; } }
+        defs[local] = { le, gnum, fields, dev };
+        continue;
+      }
+    }
+    const d = defs[local];
+    if (!d) throw new Error('Fichier FIT illisible.');
+    const v = {};
+    for (const [num, size] of d.fields) {
+      if (size === 1) v[num] = u8[pos];
+      else if (size === 2) v[num] = dv.getUint16(pos, d.le);
+      else if (size === 4) v[num] = dv.getUint32(pos, d.le);
+      pos += size;
+    }
+    pos += d.dev;
+    if (v[253] !== undefined && v[253] !== 0xFFFFFFFF) last = v[253];
+    else if (off !== null) { let t = (last & ~0x1F) + off; if (off < (last & 0x1F)) t += 0x20; last = t; }
+    if (d.gnum === 20) {
+      const b = v[3];
+      if (b !== undefined && b !== 0xFF && b > 0) { time.push(last); hr.push(b); }
+    } else if (d.gnum === 18) {
+      if (v[11] !== undefined && v[11] !== 0xFFFF) cal += v[11];
+      if (v[5] !== undefined && v[5] !== 0xFF) sport = v[5];
+      if (v[6] !== undefined && v[6] !== 0xFF) sub = v[6];
+      if (v[2] !== undefined && v[2] !== 0xFFFFFFFF && start === null) start = v[2];
+    }
+  }
+  const t0 = start ?? time[0];
+  let sp = FIT_SPORTS[sport] || 'Séance';
+  if (sport === 10 && sub === 20) sp = 'Musculation';
+  return { time, hr, cal: cal || null, sport: sp, date: t0 ? (t0 + FIT_EPOCH) * 1000 : null };
+}
+
+function parseXml(text, kind) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('Fichier illisible.');
+  const one = (el, name) => el.getElementsByTagNameNS('*', name)[0];
+  const pts = [...doc.getElementsByTagNameNS('*', kind === 'tcx' ? 'Trackpoint' : 'trkpt')];
+  const time = [], hr = [];
+  for (const p of pts) {
+    const tEl = one(p, kind === 'tcx' ? 'Time' : 'time');
+    let hEl;
+    if (kind === 'tcx') { const b = one(p, 'HeartRateBpm'); hEl = b && one(b, 'Value'); }
+    else hEl = one(p, 'hr') || one(p, 'heartrate');
+    if (!tEl || !hEl) continue;
+    const t = Date.parse(tEl.textContent.trim()) / 1000, h = parseFloat(hEl.textContent);
+    if (isFinite(t) && h > 0) { time.push(t); hr.push(h); }
+  }
+  let cal = null, sport = 'Séance';
+  if (kind === 'tcx') {
+    const c = [...doc.getElementsByTagNameNS('*', 'Calories')].reduce((s, e) => s + (parseFloat(e.textContent) || 0), 0);
+    cal = c || null;
+    const a = one(doc, 'Activity');
+    const s = a && a.getAttribute('Sport');
+    if (s) sport = TXT_SPORTS[s.toLowerCase()] || s;
+  } else {
+    const ty = one(doc, 'type');
+    if (ty) sport = TXT_SPORTS[ty.textContent.trim().toLowerCase()] || ty.textContent.trim();
+  }
+  return { time, hr, cal, sport, date: time.length ? time[0] * 1000 : null };
+}
+
+/* ---------- Archive .zip de Strava ---------- */
+async function inflate(blob, method) {
+  if (method === 0) return blob.arrayBuffer();
+  if (method !== 8) throw new Error('compression non prise en charge');
+  return new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+}
+async function zipEntries(file) {
+  const tailLen = Math.min(file.size, 65557);
+  const tail = new DataView(await file.slice(file.size - tailLen).arrayBuffer());
+  let e = -1;
+  for (let i = tailLen - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('Archive .zip illisible.');
+  const count = tail.getUint16(e + 10, true), cdSize = tail.getUint32(e + 12, true), cdOff = tail.getUint32(e + 16, true);
+  const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer());
+  const dec = new TextDecoder();
+  const out = [];
+  let p = 0;
+  for (let k = 0; k < count && p + 46 <= cd.byteLength; k++) {
+    if (cd.getUint32(p, true) !== 0x02014b50) break;
+    const method = cd.getUint16(p + 10, true), csize = cd.getUint32(p + 20, true);
+    const n = cd.getUint16(p + 28, true), x = cd.getUint16(p + 30, true), c = cd.getUint16(p + 32, true);
+    const off = cd.getUint32(p + 42, true);
+    const name = dec.decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, n));
+    out.push({ name, method, csize, off });
+    p += 46 + n + x + c;
+  }
+  return out;
+}
+async function zipRead(file, en) {
+  const h = new DataView(await file.slice(en.off, en.off + 30).arrayBuffer());
+  const start = en.off + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+  return inflate(file.slice(start, start + en.csize), en.method);
+}
+function parseCsv(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cur); cur = ''; }
+    else if (ch === '\n') { row.push(cur.replace(/\r$/, '')); rows.push(row); row = []; cur = ''; }
+    else cur += ch;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+// Type d'activité Strava → activité de l'appli
+const STRAVA_TYPES = [
+  [/badminton/i, 'badminton_l'], [/squash/i, 'squash'], [/table tennis|tennis de table|ping/i, 'tdt'], [/tennis|padel|pickleball/i, 'tennis'],
+  [/trail|run|course/i, 'course'], [/ride|vélo|velo|bike|cyclisme/i, 'velo'], [/hike|rando/i, 'rando'], [/walk|marche/i, 'marche'],
+  [/swim|natation/i, 'natation'], [/weight|muscu/i, 'muscu'], [/hiit|crossfit/i, 'hiit'], [/ellipti/i, 'elliptique'], [/row|aviron|rameur/i, 'aviron'],
+  [/yoga|pilates/i, 'yoga'], [/soccer|foot/i, 'foot'], [/basket/i, 'basket']
+];
+const guessType = t => { for (const [re, k] of STRAVA_TYPES) if (re.test(t || '')) return k; return null; };
+function csvIndex(rows) {
+  const map = {};
+  if (!rows.length) return map;
+  const hd = rows[0].map(s => s.toLowerCase());
+  const col = res => hd.findIndex(h => res.some(r => r.test(h)));
+  const iF = col([/^filename$/, /fichier/]);
+  const iT = col([/^activity type$/, /type d.activit/]);
+  const iN = col([/^activity name$/, /nom de l.activit/]);
+  const iC = hd.map((h, i) => /calorie/.test(h) ? i : -1).filter(i => i >= 0);
+  if (iF < 0) return map;
+  for (const r of rows.slice(1)) {
+    const f = (r[iF] || '').trim();
+    if (!f) continue;
+    let cal = null;
+    for (const i of iC) { const v = parseFloat(r[i]); if (v > 0) { cal = v; break; } }
+    map[f.split('/').pop()] = { type: iT >= 0 ? r[iT] : '', nom: iN >= 0 ? r[iN] : '', cal };
+  }
+  return map;
+}
+
+async function readFile(file) { return parseBuffer(await file.arrayBuffer()); }
+async function parseBuffer(buf) {
+  let u8 = new Uint8Array(buf);
+  if (u8[0] === 0x1F && u8[1] === 0x8B) {           // fichier compressé .gz
+    if (typeof DecompressionStream === 'undefined') throw new Error('Fichier compressé non pris en charge par ce navigateur.');
+    buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    u8 = new Uint8Array(buf);
+  }
+  if (u8.length > 12 && String.fromCharCode(u8[8], u8[9], u8[10], u8[11]) === '.FIT') return parseFit(buf);
+  const text = new TextDecoder().decode(u8);
+  if (text.includes('<TrainingCenterDatabase')) return parseXml(text, 'tcx');
+  if (text.includes('<gpx')) return parseXml(text, 'gpx');
+  throw new Error('Format non reconnu (attendu : FIT, TCX ou GPX).');
+}
+
+/* ---------- Historique ---------- */
+let current = null;
+const list = () => S.get('seances', []);
+const saveList = l => S.set('seances', l);
+
+$('file').addEventListener('change', async e => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (!files.length) return;
+  msg('');
+  const prog = t => { $('prog').textContent = t; };
+  const l = list(), errors = [];
+  let lastAdded = null, added = 0, noHr = 0;
+  const add = (r, name, info) => {
+    if (r.time.length < 10) return false;
+    const hist = toHist(r.time, r.hr);
+    const dur = Object.values(hist).reduce((a, b) => a + b, 0);
+    if (dur < 60) return false;
+    const id = (r.date || 0) + '-' + Math.round(dur);
+    const rec = {
+      id, nom: (info && info.nom) || name, date: r.date, sport: r.sport,
+      montre: r.cal || (info && info.cal) || null, hist,
+      act: guessType(info && info.type) || GUESS[r.sport] || null
+    };
+    const i = l.findIndex(x => x.id === id);
+    if (i >= 0) { rec.montre = l[i].montre || rec.montre; rec.act = l[i].act || rec.act; l[i] = rec; } else l.push(rec);
+    lastAdded = rec; added++;
+    return true;
+  };
+  for (const f of files) {
+    try {
+      const head = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+      if (head[0] === 0x50 && head[1] === 0x4B) {                 // archive .zip
+        if (typeof DecompressionStream === 'undefined') throw new Error('navigateur trop ancien pour lire les .zip.');
+        prog('Ouverture de l\'archive…');
+        const ents = await zipEntries(f);
+        const csvE = ents.find(x => /(^|\/)activities\.csv$/i.test(x.name));
+        const info = csvE ? csvIndex(parseCsv(new TextDecoder().decode(await zipRead(f, csvE)))) : {};
+        const acts = ents.filter(x => /(^|\/)activities\/[^/]+\.(fit|tcx|gpx)(\.gz)?$/i.test(x.name));
+        if (!acts.length) throw new Error('aucune séance trouvée dans cette archive.');
+        for (let k = 0; k < acts.length; k++) {
+          prog(`Analyse de la séance ${k + 1} / ${acts.length}…`);
+          const base = acts[k].name.split('/').pop();
+          try {
+            const r = await parseBuffer(await zipRead(f, acts[k]));
+            if (!add(r, base, info[base])) noHr++;
+          } catch (err) { noHr++; }
+          if (k % 20 === 19) await new Promise(res => setTimeout(res, 0));
+        }
+      } else {
+        prog('Lecture du fichier…');
+        const r = await readFile(f);
+        if (!add(r, f.name, null)) throw new Error('aucune fréquence cardiaque dans ce fichier. Essayez l\'autre format d\'export.');
+      }
+    } catch (err) { errors.push(f.name + ' : ' + err.message); }
+  }
+  prog('');
+  l.sort((a, b) => (b.date || 0) - (a.date || 0));
+  saveList(l);
+  if (errors.length) msg(errors.join(' — '), 'err');
+  else if (added > 1 || noHr) msg(`${added} séance${added > 1 ? 's' : ''} importée${added > 1 ? 's' : ''}.${noHr ? ` ${noHr} ignorée${noHr > 1 ? 's' : ''} (sans fréquence cardiaque).` : ''}`, 'ok');
+  renderHist();
+  if (lastAdded && added === 1) showDetail(lastAdded.id);
+});
+
+function renderHist() {
+  const l = list(), p = profil();
+  $('hist').hidden = !l.length;
+  if (!l.length) return;
+  if (!profilOk(p)) { $('sum').innerHTML = '<p class="warn">Remplissez votre profil pour voir les calculs.</p>'; }
+  const rows = l.map(x => ({ x, r: profilOk(p) ? calc(x.hist, p) : null }));
+  const withM = rows.filter(o => o.r && o.x.montre);
+  if (withM.length && profilOk(p)) {
+    const ratio = withM.reduce((s, o) => s + o.x.montre, 0) / withM.reduce((s, o) => s + best(o.x, o.r, p), 0);
+    const pc = Math.round((ratio - 1) * 100);
+    $('sum').innerHTML = `<p class="card sum">Sur ${withM.length} séance${withM.length > 1 ? 's' : ''}, la montre annonce en moyenne <b>${pc > 0 ? '+' : ''}${pc} %</b> par rapport à l'estimation retenue.</p>`;
+  } else if (profilOk(p)) $('sum').innerHTML = '<p class="note">Indiquez les calories de la montre dans une séance pour voir l\'écart moyen.</p>';
+  $('acts').innerHTML = rows.slice(0, shown).map(({ x, r }) => `
+    <button class="act" data-id="${esc(x.id)}">
+      <b>${esc(fmtDate(x.date))} · ${esc(actOf(x) ? actOf(x)[1] : x.sport)}</b>
+      <span>${r ? esc(fmtDur(r.dur)) + ' · estimation ' + kcal(best(x, r, p)) + ' kcal' : ''}${x.montre ? ' · montre ' + kcal(x.montre) + ' kcal' : ''}</span>
+    </button>`).join('');
+  $('more').hidden = rows.length <= shown;
+  $('more').textContent = `Afficher plus (${rows.length - shown} restantes)`;
+  $('dash').hidden = !profilOk(p) || rows.length < 2;
+  if (!$('dash').hidden) renderDash(rows, p);
+}
+let shown = 30;
+$('more').addEventListener('click', () => { shown += 30; renderHist(); });
+$('acts').addEventListener('click', e => { const b = e.target.closest('.act'); if (b) showDetail(b.dataset.id); });
+
+/* ---------- Tableau de bord ---------- */
+let period = S.get('period', '12'), selMonth = null;
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const nameOf = x => actOf(x) ? actOf(x)[1].replace(/ (loisir|compétition|modérée?|tranquille|soutenue?|intense)$/i, '').replace(/ \(.*\)$/, '') : x.sport;
+$('per').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  period = b.dataset.p; S.set('period', period); selMonth = null; renderHist();
+});
+function lineSvg(vals, smooth) {
+  const W = 600, H = 150;
+  const all = vals.concat(smooth);
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (hi - lo < 10) { lo -= 5; hi += 5; }
+  const pt = (v, i, n) => `${(n < 2 ? W / 2 : i / (n - 1) * W).toFixed(1)},${(H - 6 - (v - lo) / (hi - lo) * (H - 12)).toFixed(1)}`;
+  return { lo, hi, svg: `<svg class="line" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+    <polyline points="${vals.map((v, i) => pt(v, i, vals.length)).join(' ')}" style="fill:none;stroke:var(--mute);stroke-width:1.5;opacity:.6" vector-effect="non-scaling-stroke"/>
+    <polyline points="${smooth.map((v, i) => pt(v, i, smooth.length)).join(' ')}" style="fill:none;stroke:var(--acc);stroke-width:3" vector-effect="non-scaling-stroke"/></svg>` };
+}
+function renderDash(rows, p) {
+  [...$('per').children].forEach(b => b.classList.toggle('on', b.dataset.p === period));
+  const now = new Date();
+  let start;
+  if (period === 'all') {
+    const first = Math.min(...rows.map(o => o.x.date || Date.now()));
+    const d = new Date(first); start = new Date(d.getFullYear(), d.getMonth(), 1);
+  } else start = new Date(now.getFullYear(), now.getMonth() - (+period) + 1, 1);
+  const sel = rows.filter(o => o.r && (o.x.date || 0) >= start.getTime());
+  if (!sel.length) { $('dashOut').innerHTML = '<p class="note">Aucune séance sur cette période.</p>'; return; }
+
+  // Mois de la période
+  const months = [];
+  for (let d = new Date(start); d <= now; d = new Date(d.getFullYear(), d.getMonth() + 1, 1))
+    months.push({ k: d.getFullYear() * 12 + d.getMonth(), y: d.getFullYear(), m: d.getMonth(), est: 0, mt: 0, s: 0, n: 0 });
+  const byK = Object.fromEntries(months.map(o => [o.k, o]));
+  const sports = {}, zones = [0, 0, 0, 0, 0];
+  let tot = 0, totM = 0, totEstM = 0, secs = 0;
+  for (const o of sel) {
+    const d = new Date(o.x.date), b = byK[d.getFullYear() * 12 + d.getMonth()];
+    const e = best(o.x, o.r, p);
+    if (b) { b.est += e; b.s += o.r.dur; b.n++; if (o.x.montre) b.mt += o.x.montre; }
+    tot += e; secs += o.r.dur;
+    if (o.x.montre) { totM += o.x.montre; totEstM += e; }
+    const nm = nameOf(o.x);
+    sports[nm] = sports[nm] || { n: 0, s: 0, k: 0 };
+    sports[nm].n++; sports[nm].s += o.r.dur; sports[nm].k += e;
+    o.r.zones.forEach((z, i) => { zones[i] += z; });
+  }
+  const weeks = Math.max(1, (now - start) / 6048e5);
+  const ecart = totEstM ? Math.round((totM / totEstM - 1) * 100) : null;
+
+  // Bloc 1 : chiffres clés
+  let h = `<div class="tiles">
+    <div><small>Séances</small><strong>${sel.length}</strong></div>
+    <div><small>Temps d'effort</small><strong>${Math.round(secs / 3600)} h</strong></div>
+    <div><small>Calories estimées</small><strong>${kcal(tot)}</strong> kcal</div>
+    <div><small>Par semaine</small><strong>${kcal(tot / weeks)}</strong> kcal</div>
+  </div>`;
+  if (ecart !== null) h += `<p class="note">Sur la période, la montre annonce ${ecart > 0 ? '+' : ''}${ecart} % par rapport à l'estimation retenue.</p>`;
+
+  // Bloc 2 : calories par mois (estimation vs montre)
+  const mx = Math.max(1, ...months.map(o => Math.max(o.est, o.mt)));
+  const step = Math.ceil(months.length / 12);
+  const cur = months.find(o => o.k === selMonth) || null;
+  h += `<div class="panel"><h3>Calories par mois</h3>
+    <div class="leg"><b style="background:var(--acc)"></b>Estimation<b style="background:var(--mute);opacity:.55"></b>Montre</div>
+    <div class="chart" id="chartM">${months.map((o, i) => `<button class="col${o.k === selMonth ? ' sel' : ''}" data-k="${o.k}" aria-label="${MOIS[o.m]} ${o.y}">
+      <div class="bars"><i style="height:${(o.est / mx * 100).toFixed(1)}%"></i><i class="m" style="height:${(o.mt / mx * 100).toFixed(1)}%"></i></div>
+      <span>${i % step === 0 ? MOIS[o.m].slice(0, 3).replace('.', '') : ''}</span></button>`).join('')}</div>
+    <p class="note">${cur ? `<b>${MOIS[cur.m]} ${cur.y}</b> : ${cur.n} séance${cur.n > 1 ? 's' : ''}, ${esc(fmtDur(cur.s))}, ${kcal(cur.est)} kcal estimées${cur.mt ? `, ${kcal(cur.mt)} selon la montre` : ''}.` : 'Touchez un mois pour voir le détail.'}</p></div>`;
+
+  // Bloc 3 : temps par sport
+  const sp = Object.entries(sports).sort((a, b) => b[1].s - a[1].s);
+  const smx = sp[0][1].s || 1;
+  h += `<div class="panel"><h3>Par sport</h3>` + sp.map(([nm, v]) =>
+    `<div class="bar" style="grid-template-columns:7.5em minmax(0,1fr) 4.5em"><span>${esc(nm)}</span><i style="width:${(v.s / smx * 100).toFixed(1)}%"></i><span>${Math.round(v.s / 3600)} h · ${v.n}</span></div>`).join('') +
+    `<p class="note">Heures d'effort · nombre de séances</p></div>`;
+
+  // Bloc 4 : évolution de la FC moyenne sur le sport principal
+  const main = sp[0][0];
+  const ser = sel.filter(o => nameOf(o.x) === main).sort((a, b) => a.x.date - b.x.date);
+  if (ser.length >= 3) {
+    const vals = ser.map(o => o.r.fcMoy);
+    const smooth = vals.map((_, i) => { const w = vals.slice(Math.max(0, i - 4), i + 1); return w.reduce((a, b) => a + b, 0) / w.length; });
+    const L = lineSvg(vals, smooth);
+    const first = smooth[Math.min(4, smooth.length - 1)], last = smooth[smooth.length - 1];
+    const dv = Math.round(last - first);
+    h += `<div class="panel"><h3>FC moyenne en ${esc(main.toLowerCase())}</h3>
+      <div class="leg"><b style="background:var(--mute)"></b>Chaque séance<b style="background:var(--acc)"></b>Moyenne des 5 dernières</div>
+      <div class="axis"><span>${Math.round(L.hi)} bpm</span></div>${L.svg}<div class="axis"><span>${Math.round(L.lo)} bpm</span></div>
+      <div class="axis"><span>${esc(fmtDate(ser[0].x.date))}</span><span>${esc(fmtDate(ser[ser.length - 1].x.date))}</span></div>
+      <p class="note">Tendance : ${dv === 0 ? 'stable' : (dv > 0 ? '+' : '') + dv + ' bpm'}. Pour une même activité, une FC moyenne qui baisse peut traduire une meilleure forme… ou des séances moins intenses.</p></div>`;
+  }
+
+  // Bloc 5 : intensité globale
+  const zt = zones.reduce((a, b) => a + b, 0) || 1;
+  h += `<div class="panel"><h3>Intensité (temps par zone)</h3>` +
+    zones.map((z, i) => `<div class="bar"><span>Z${i + 1}</span><i style="width:${(z / zt * 100).toFixed(1)}%"></i><span>${Math.round(z / zt * 100)} %</span></div>`).join('') +
+    `<p class="note">Z1 &lt; 60 % de la FC max · Z2 60-70 % · Z3 70-80 % · Z4 80-90 % · Z5 &gt; 90 %${p.fcmax ? '' : ' (FC max estimée)'}.</p></div>`;
+
+  // Bloc 6 : records
+  const rec = (f) => sel.reduce((a, b) => f(b) > f(a) ? b : a);
+  const rL = rec(o => o.r.dur), rK = rec(o => best(o.x, o.r, p)), rH = rec(o => o.r.fcMoy);
+  const line = (t, o, v) => `<button class="act" data-id="${esc(o.x.id)}"><b>${t} : ${v}</b><span>${esc(fmtDate(o.x.date))} · ${esc(nameOf(o.x))}</span></button>`;
+  h += `<div class="panel"><h3>Records de la période</h3>
+    ${line('Plus longue', rL, esc(fmtDur(rL.r.dur)))}${line('Plus de calories', rK, kcal(best(rK.x, rK.r, p)) + ' kcal')}${line('Plus intense', rH, Math.round(rH.r.fcMoy) + ' bpm de moyenne')}</div>`;
+
+  $('dashOut').innerHTML = h;
+}
+$('dashOut').addEventListener('click', e => {
+  const c = e.target.closest('.col');
+  if (c) { selMonth = +c.dataset.k === selMonth ? null : +c.dataset.k; renderHist(); return; }
+  const a = e.target.closest('.act');
+  if (a) showDetail(a.dataset.id);
+});
+$('wipe').addEventListener('click', () => {
+  if ($('wipe').dataset.sure) { saveList([]); current = null; $('detail').hidden = true; renderHist(); $('wipe').textContent = 'Effacer l\'historique'; delete $('wipe').dataset.sure; return; }
+  $('wipe').dataset.sure = '1'; $('wipe').textContent = 'Toucher encore pour confirmer';
+});
+
+function showDetail(id) {
+  const x = list().find(s => s.id === id);
+  const box = $('detail');
+  if (!x) { box.hidden = true; return; }
+  current = id;
+  const p = profil();
+  box.hidden = false;
+  let h = `<h2>${esc(fmtDate(x.date))} · ${esc(actOf(x) ? actOf(x)[1] : x.sport)}</h2>`;
+  if (!profilOk(p)) {
+    box.innerHTML = h + '<p class="warn">Remplissez d\'abord votre profil (âge, poids, taille) puis touchez « Enregistrer le profil ».</p>';
+    $('profBox').open = true;
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  const r = calc(x.hist, p);
+  const met = metKcal(x, r, p);
+  const est = best(x, r, p);
+  const diff = x.montre ? Math.round((x.montre / est - 1) * 100) : null;
+  const lo = met ? Math.min(met, r.total) : null, hi = met ? Math.max(met, r.total) : null;
+  h += `<label for="actSel">Activité pratiquée</label>
+    <select id="actSel"><option value="">— Choisir pour affiner l'estimation —</option>${ACTS.map(a => `<option value="${a[0]}"${x.act === a[0] ? ' selected' : ''}>${esc(a[1])}</option>`).join('')}</select>
+    <div class="big" style="margin-top:12px">
+      <div><small>Estimation retenue</small><strong>${kcal(est)}</strong> kcal</div>
+      <div><small>Montre</small><strong>${x.montre ? kcal(x.montre) : '—'}</strong>${x.montre ? ' kcal' : ''}</div>
+      <div><small>Fourchette</small><strong style="font-size:22px">${met ? kcal(lo) + '–' + kcal(hi) : '—'}</strong>${met ? ' kcal' : ''}</div>
+      <div><small>Écart de la montre</small><strong>${diff === null ? '—' : (diff > 0 ? '+' : '') + diff + ' %'}</strong></div>
+    </div>
+    <p class="note">Selon la fréquence cardiaque : <b>${kcal(r.total)} kcal</b> (FC moyenne ${Math.round(r.fcMoy)} bpm sur ${esc(fmtDur(r.dur))}).<br>
+    ${met ? `Selon le sport et la durée : <b>${kcal(met)} kcal</b> (${esc(actOf(x)[1])}, intensité moyenne ${actOf(x)[2].toString().replace('.', ',')} MET).<br>L'estimation retenue est la moyenne des deux.` : 'Choisissez l\'activité pour obtenir une deuxième estimation et une fourchette.'}</p>
+    <label for="mk">Calories affichées par la montre (Zepp)</label>
+    <div class="row" style="margin-top:0"><input id="mk" type="number" inputmode="numeric" value="${x.montre ? Math.round(x.montre) : ''}" style="flex:1"><button id="mkS" class="sec">OK</button></div>`;
+  if (['Musculation', 'HIIT', 'Entraînement', 'Appareil fitness'].includes(x.sport) || r.fcMoy < 95) {
+    h += `<p class="warn">Pour ce type d'effort (musculation, intensité très faible ou très hachée), la formule à partir de la FC est moins fiable : prenez le chiffre comme un ordre de grandeur.</p>`;
+  }
+  const names = ['Z1', 'Z2', 'Z3', 'Z4', 'Z5'];
+  const tot = r.zones.reduce((a, b) => a + b, 0) || 1;
+  h += `<h2>Temps par zone</h2><p class="note">FC max ${Math.round(r.fcmax)} bpm${p.fcmax ? '' : ' (estimée : renseignez la vôtre dans le profil)'}. Z1 &lt; 60 %, Z2 60-70 %, Z3 70-80 %, Z4 80-90 %, Z5 &gt; 90 %.</p>` +
+    r.zones.map((z, i) => `<div class="bar"><span>${names[i]}</span><i style="width:${(z / tot * 100).toFixed(1)}%"></i><span>${Math.round(z / tot * 100)} %</span></div>`).join('') +
+    `<div class="row"><button id="del" class="sec">Supprimer cette séance</button></div>`;
+  box.innerHTML = h;
+  $('actSel').addEventListener('change', () => {
+    const l = list(), s = l.find(o => o.id === id);
+    s.act = $('actSel').value || null;
+    saveList(l); renderHist(); showDetail(id);
+  });
+  $('mkS').addEventListener('click', () => {
+    const l = list(), s = l.find(o => o.id === id);
+    const v = parseFloat($('mk').value);
+    s.montre = v > 0 ? v : null;
+    saveList(l); renderHist(); showDetail(id);
+  });
+  $('del').addEventListener('click', () => {
+    saveList(list().filter(o => o.id !== id));
+    current = null; box.hidden = true; renderHist();
+  });
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ---------- Démarrage ---------- */
+loadProfil();
+renderHist();
+}
+</script>
+</body>
+</html>
