@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fc4c02">
+<title>Calories recalculées</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14161a);--card:light-dark(#f4f5f7,#1f2228);--ink:light-dark(#15171a,#eceef1);--mute:light-dark(#5d636c,#9aa1ab);--line:light-dark(#dfe2e6,#2f333b);--acc:#fc4c02;--ok:light-dark(#137a3a,#4cc97a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--acc);color:#fff;padding:18px 16px 16px}
+header h1{margin:0;font-size:24px;line-height:1.1}
+header p{margin:4px 0 0;font-size:14px;opacity:.9}
+main{max-width:720px;margin:0 auto;padding:12px 16px 48px}
+section{margin:14px 0}
+h2{font-size:19px;margin:18px 0 8px}
+.card{background:var(--card);border-radius:12px;padding:14px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input,select{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+button{font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+ol{padding-left:20px;margin:6px 0}ol li{margin:6px 0}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.act{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border-radius:10px;padding:12px;margin:8px 0;font-weight:400}
+.act b{display:block;font-size:16px}
+.act span{font-size:14px;color:var(--mute)}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.big div{background:var(--card);border-radius:12px;padding:12px}
+.big small{display:block;font-size:13px;color:var(--mute)}
+.big strong{font-size:28px;line-height:1.1}
+.note{font-size:14px;color:var(--mute)}
+.warn{font-size:14px;border-left:3px solid var(--acc);padding:6px 10px;background:var(--card);border-radius:0 8px 8px 0}
+.err{color:#fff;background:#b3261e;padding:10px 12px;border-radius:8px}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3.5em;align-items:center;gap:8px;font-size:14px;margin:4px 0}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child{text-align:left}
+details{margin-top:12px}summary{cursor:pointer;color:var(--mute);min-height:32px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Calories recalculées</h1>
+  <p id="who">Vos séances Strava, recalculées à partir de votre fréquence cardiaque</p>
+</header>
+<main>
+  <div id="msg"></div>
+
+  <section id="setup" hidden>
+    <h2>1. Relier l'application à Strava</h2>
+    <div class="card">
+      <ol>
+        <li>Sur un navigateur (mode « version ordinateur »), ouvrez <a href="https://www.strava.com/settings/api">strava.com/settings/api</a> et créez une application.</li>
+        <li>Nom : ce que vous voulez. Catégorie : « Visualiseur de données ». Site web : <code id="urlSite"></code></li>
+        <li>Domaine de rappel d'autorisation : <code id="urlDom"></code></li>
+        <li>Recopiez ci-dessous l'<b>ID client</b> et le <b>secret client</b> affichés par Strava.</li>
+      </ol>
+      <label for="cid">ID client</label>
+      <input id="cid" inputmode="numeric" autocomplete="off">
+      <label for="csec">Secret client</label>
+      <input id="csec" type="password" autocomplete="off">
+      <p class="note">Ces codes restent uniquement dans ce téléphone.</p>
+      <div class="row"><button id="connect">Se connecter à Strava</button></div>
+    </div>
+  </section>
+
+  <section id="profil">
+    <h2 id="profT">Mon profil</h2>
+    <div class="card">
+      <div class="grid">
+        <div><label for="sexe">Sexe</label><select id="sexe"><option value="h">Homme</option><option value="f">Femme</option></select></div>
+        <div><label for="age">Âge (ans)</label><input id="age" type="number" inputmode="numeric" min="10" max="100"></div>
+        <div><label for="poids">Poids (kg)</label><input id="poids" type="number" inputmode="decimal" step="0.1"></div>
+        <div><label for="taille">Taille (cm)</label><input id="taille" type="number" inputmode="numeric"></div>
+        <div><label for="fcmax">FC max (bpm)</label><input id="fcmax" type="number" inputmode="numeric" placeholder="ex. 185"></div>
+        <div><label for="fcrep">FC repos (bpm)</label><input id="fcrep" type="number" inputmode="numeric" placeholder="ex. 55"></div>
+      </div>
+      <label for="coef">Coefficient correcteur personnel</label>
+      <input id="coef" type="number" inputmode="decimal" step="0.01" value="1">
+      <p class="note">Laissez 1. Ajustez-le seulement après quelques semaines de suivi de votre poids (ex. 0,9 si le calcul surestime).</p>
+      <div class="row"><button id="saveP">Enregistrer le profil</button></div>
+    </div>
+  </section>
+
+  <section id="list" hidden>
+    <h2>Mes séances</h2>
+    <div class="row"><button id="cmp" class="sec">Comparer les 10 dernières</button></div>
+    <div id="cmpOut"></div>
+    <div id="acts"></div>
+    <div class="row"><button id="more" class="sec">Charger plus</button></div>
+  </section>
+
+  <section id="detail" hidden></section>
+
+  <details id="reglages" hidden>
+    <summary>Réglages</summary>
+    <div class="row">
+      <button id="logout" class="sec">Se déconnecter de Strava</button>
+      <button id="wipe" class="sec">Tout effacer</button>
+    </div>
+  </details>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const S = {
+  get(k, d) { try { const v = localStorage.getItem('cal_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('cal_' + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem('cal_' + k); } catch (e) {} }
+};
+const API = 'https://www.strava.com/api/v3';
+const TOKEN_URL = 'https://www.strava.com/oauth/token';
+const REDIRECT = location.origin + location.pathname;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cache = new Map();
+let page = 1;
+
+function msg(t, isErr) {
+  $('msg').innerHTML = t ? `<p class="${isErr ? 'err' : 'warn'}">${esc(t)}</p>` : '';
+}
+
+/* ---------- Profil ---------- */
+const FIELDS = ['sexe', 'age', 'poids', 'taille', 'fcmax', 'fcrep', 'coef'];
+function profil() {
+  const p = S.get('profil', {});
+  return {
+    sexe: p.sexe || 'h', age: +p.age || 0, poids: +p.poids || 0, taille: +p.taille || 0,
+    fcmax: +p.fcmax || 0, fcrep: +p.fcrep || 0, coef: +p.coef || 1
+  };
+}
+function profilOk(p) { return p.age > 0 && p.poids > 0 && p.taille > 0; }
+function loadProfil() {
+  const p = S.get('profil', {});
+  FIELDS.forEach(f => { if (p[f] !== undefined && p[f] !== '') $(f).value = p[f]; });
+}
+$('saveP').addEventListener('click', () => {
+  const p = {};
+  FIELDS.forEach(f => { p[f] = $(f).value; });
+  S.set('profil', p);
+  if (!profilOk(profil())) { msg('Renseignez au moins l\'âge, le poids et la taille.', true); return; }
+  msg('Profil enregistré.');
+  if ($('detail').dataset.id) openAct($('detail').dataset.id);
+});
+
+/* ---------- Calcul ---------- */
+// Métabolisme de base (Mifflin-St Jeor), kcal/jour
+function bmr(p) { return 10 * p.poids + 6.25 * p.taille - 5 * p.age + (p.sexe === 'h' ? 5 : -161); }
+// Keytel et al. 2005, kcal/min
+function keytel(hr, p) {
+  const v = p.sexe === 'h'
+    ? -55.0969 + 0.6309 * hr + 0.1988 * p.poids + 0.2017 * p.age
+    : -20.4022 + 0.4472 * hr - 0.1263 * p.poids + 0.074 * p.age;
+  return v / 4.184;
+}
+function calc(time, hr, p) {
+  const rest = bmr(p) / 1440;            // kcal/min au repos
+  let tot = 0, dur = 0, sumHr = 0;
+  const fcmax = p.fcmax || (208 - 0.7 * p.age);
+  const zones = [0, 0, 0, 0, 0];
+  for (let i = 1; i < time.length; i++) {
+    const dt = time[i] - time[i - 1];
+    if (dt <= 0 || dt > 30) continue;    // pause ou trou de données
+    const h = (hr[i] + hr[i - 1]) / 2;
+    if (!(h > 0)) continue;
+    tot += Math.max(keytel(h, p), rest) * dt / 60;
+    dur += dt; sumHr += h * dt;
+    const pct = h / fcmax;
+    const z = pct < 0.6 ? 0 : pct < 0.7 ? 1 : pct < 0.8 ? 2 : pct < 0.9 ? 3 : 4;
+    zones[z] += dt;
+  }
+  const repos = rest * dur / 60;
+  const actif = Math.max(0, (tot - repos) * p.coef);
+  return { total: actif + repos, actif, repos, dur, fcMoy: dur ? sumHr / dur : 0, zones, fcmax };
+}
+
+/* ---------- Strava : connexion ---------- */
+async function postToken(params) {
+  const r = await fetch(TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(params)
+  });
+  if (!r.ok) throw new Error('Strava a refusé la connexion (' + r.status + '). Vérifiez l\'ID et le secret client.');
+  return r.json();
+}
+async function token() {
+  let t = S.get('tok'); const c = S.get('app');
+  if (!t || !c) throw new Error('Non connecté à Strava.');
+  if (t.expires_at * 1000 < Date.now() + 60000) {
+    const j = await postToken({ client_id: c.id, client_secret: c.secret, grant_type: 'refresh_token', refresh_token: t.refresh_token });
+    t = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at };
+    S.set('tok', t);
+  }
+  return t.access_token;
+}
+async function api(path) {
+  const a = await token();
+  const r = await fetch(API + path, { headers: { Authorization: 'Bearer ' + a } });
+  if (r.status === 401) { S.del('tok'); render(); throw new Error('Session expirée : reconnectez-vous à Strava.'); }
+  if (r.status === 429) throw new Error('Limite de requêtes Strava atteinte. Réessayez dans 15 minutes.');
+  if (!r.ok) throw new Error('Erreur Strava ' + r.status + '.');
+  return r.json();
+}
+async function handleReturn() {
+  const p = new URLSearchParams(location.search);
+  if (!p.has('code') && !p.has('error')) return;
+  history.replaceState(null, '', REDIRECT);
+  if (p.get('error')) { msg('Accès refusé sur Strava.', true); return; }
+  const scope = p.get('scope') || '';
+  const c = S.get('app');
+  if (!c) { msg('ID et secret client manquants.', true); return; }
+  const j = await postToken({ client_id: c.id, client_secret: c.secret, code: p.get('code'), grant_type: 'authorization_code' });
+  S.set('tok', { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at });
+  if (j.athlete) S.set('athlete', { prenom: j.athlete.firstname || '' });
+  if (!scope.includes('activity:read')) msg('Vous n\'avez pas coché l\'accès aux activités : reconnectez-vous en le cochant.', true);
+}
+$('connect').addEventListener('click', () => {
+  const id = $('cid').value.trim(), secret = $('csec').value.trim();
+  if (!id || !secret) { msg('Renseignez l\'ID client et le secret client.', true); return; }
+  S.set('app', { id, secret });
+  const q = new URLSearchParams({ client_id: id, redirect_uri: REDIRECT, response_type: 'code', approval_prompt: 'auto', scope: 'read,activity:read_all' });
+  location.href = 'https://www.strava.com/oauth/authorize?' + q;
+});
+$('logout').addEventListener('click', () => { S.del('tok'); S.del('athlete'); cache.clear(); render(); });
+$('wipe').addEventListener('click', () => { ['tok', 'athlete', 'app', 'profil'].forEach(S.del); cache.clear(); location.reload(); });
+
+/* ---------- Affichage ---------- */
+const SPORTS = { Run: 'Course', TrailRun: 'Trail', Ride: 'Vélo', VirtualRide: 'Vélo virtuel', Walk: 'Marche', Hike: 'Randonnée', Swim: 'Natation', WeightTraining: 'Musculation', Workout: 'Entraînement', Elliptical: 'Elliptique', Rowing: 'Aviron', Yoga: 'Yoga', HighIntensityIntervalTraining: 'HIIT' };
+const sport = a => SPORTS[a.sport_type || a.type] || (a.sport_type || a.type || '');
+const fmtDur = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`; };
+const fmtDate = d => new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+const kcal = n => Math.round(n).toLocaleString('fr-FR');
+
+function render() {
+  const connected = !!S.get('tok');
+  $('setup').hidden = connected;
+  $('list').hidden = !connected;
+  $('reglages').hidden = !connected;
+  $('detail').hidden = true;
+  const c = S.get('app');
+  if (c) { $('cid').value = c.id; $('csec').value = c.secret; }
+  $('urlSite').textContent = REDIRECT;
+  $('urlDom').textContent = location.hostname;
+  const a = S.get('athlete');
+  if (connected && a && a.prenom) $('who').textContent = 'Connecté à Strava : ' + a.prenom;
+  $('profT').textContent = connected ? 'Mon profil' : '2. Mon profil';
+  if (connected) { page = 1; $('acts').innerHTML = ''; loadActs(); }
+}
+
+async function loadActs() {
+  $('more').disabled = true;
+  try {
+    const acts = await api(`/athlete/activities?per_page=20&page=${page}`);
+    $('acts').insertAdjacentHTML('beforeend', acts.map(a => `
+      <button class="act" data-id="${esc(a.id)}">
+        <b>${esc(a.name)}</b>
+        <span>${esc(fmtDate(a.start_date_local))} · ${esc(sport(a))} · ${esc(fmtDur(a.moving_time))}${a.has_heartrate ? ' · FC moy. ' + Math.round(a.average_heartrate) : ' · sans FC'}</span>
+      </button>`).join(''));
+    if (!acts.length && page === 1) $('acts').innerHTML = '<p class="note">Aucune séance trouvée sur Strava.</p>';
+    $('more').hidden = acts.length < 20;
+    page++;
+  } catch (e) { msg(e.message, true); }
+  $('more').disabled = false;
+}
+$('more').addEventListener('click', loadActs);
+$('acts').addEventListener('click', e => {
+  const b = e.target.closest('.act');
+  if (b) openAct(b.dataset.id);
+});
+
+async function getData(id) {
+  if (cache.has(id)) return cache.get(id);
+  const act = await api(`/activities/${id}?include_all_efforts=false`);
+  let st = null;
+  if (act.has_heartrate) st = await api(`/activities/${id}/streams?keys=time,heartrate&key_by_type=true`);
+  const d = { act, time: st && st.time ? st.time.data : null, hr: st && st.heartrate ? st.heartrate.data : null };
+  cache.set(id, d);
+  return d;
+}
+
+async function openAct(id) {
+  const p = profil();
+  const box = $('detail');
+  box.dataset.id = id;
+  box.hidden = false;
+  $('list').hidden = true;
+  box.innerHTML = '<p class="note">Chargement de la séance…</p>';
+  window.scrollTo(0, 0);
+  try {
+    if (!profilOk(p)) throw new Error('Remplissez d\'abord votre profil (âge, poids, taille).');
+    const { act, time, hr } = await getData(id);
+    let h = `<div class="row"><button class="sec" id="back">← Mes séances</button></div>
+      <h2>${esc(act.name)}</h2>
+      <p class="note">${esc(fmtDate(act.start_date_local))} · ${esc(sport(act))} · ${esc(fmtDur(act.moving_time))}</p>`;
+    const montre = act.calories || 0;
+    if (!time || !hr) {
+      h += `<p class="warn">Cette séance n'a pas de fréquence cardiaque : impossible de la recalculer.</p>`;
+      if (montre) h += `<p>Calories indiquées par la montre / Strava : <b>${kcal(montre)} kcal</b></p>`;
+    } else {
+      const r = calc(time, hr, p);
+      const diff = montre ? Math.round((montre / r.total - 1) * 100) : null;
+      h += `<div class="big">
+        <div><small>Recalcul (total)</small><strong>${kcal(r.total)}</strong> kcal</div>
+        <div><small>Montre / Strava</small><strong>${montre ? kcal(montre) : '—'}</strong>${montre ? ' kcal' : ''}</div>
+        <div><small>Dont actives</small><strong>${kcal(r.actif)}</strong> kcal</div>
+        <div><small>Écart montre</small><strong>${diff === null ? '—' : (diff > 0 ? '+' : '') + diff + ' %'}</strong></div>
+      </div>
+      <p class="note">FC moyenne ${Math.round(r.fcMoy)} bpm sur ${esc(fmtDur(r.dur))} enregistrées. « Actives » = total moins ce que vous auriez dépensé au repos (${kcal(r.repos)} kcal).</p>`;
+      if (act.device_watts && act.kilojoules) {
+        h += `<p class="warn">Capteur de puissance détecté : ${kcal(act.kilojoules)} kJ de travail ≈ <b>${kcal(act.kilojoules)} kcal</b>. C'est l'estimation la plus fiable pour le vélo.</p>`;
+      }
+      const t = sport(act);
+      if (['Musculation', 'Yoga', 'HIIT', 'Entraînement'].includes(t) || r.fcMoy < 95) {
+        h += `<p class="warn">Pour ce type d'effort (musculation, intensité très faible ou très hachée), la formule à partir de la FC est moins fiable : prenez le chiffre comme un ordre de grandeur.</p>`;
+      }
+      const names = ['Z1 < 60 %', 'Z2 60-70 %', 'Z3 70-80 %', 'Z4 80-90 %', 'Z5 > 90 %'];
+      const tot = r.zones.reduce((a, b) => a + b, 0) || 1;
+      h += `<h2>Temps par zone</h2><p class="note">Calculé avec une FC max de ${Math.round(r.fcmax)} bpm${p.fcmax ? '' : ' (estimée : renseignez la vôtre dans le profil)'}.</p>` +
+        r.zones.map((z, i) => `<div class="bar"><span>${names[i].split(' ')[0]}</span><i style="width:${(z / tot * 100).toFixed(1)}%"></i><span>${Math.round(z / tot * 100)} %</span></div>`).join('');
+    }
+    box.innerHTML = h;
+    $('back').addEventListener('click', backToList);
+  } catch (e) {
+    box.innerHTML = `<p class="err">${esc(e.message)}</p><div class="row"><button class="sec" id="back">← Mes séances</button></div>`;
+    $('back').addEventListener('click', backToList);
+  }
+}
+function backToList() { $('detail').hidden = true; $('detail').dataset.id = ''; $('list').hidden = false; }
+
+/* ---------- Comparaison des 10 dernières ---------- */
+$('cmp').addEventListener('click', async () => {
+  const p = profil();
+  const out = $('cmpOut');
+  if (!profilOk(p)) { msg('Remplissez d\'abord votre profil (âge, poids, taille).', true); return; }
+  $('cmp').disabled = true;
+  out.innerHTML = '<p class="note">Récupération des séances…</p>';
+  try {
+    const acts = (await api('/athlete/activities?per_page=30&page=1')).filter(a => a.has_heartrate).slice(0, 10);
+    const rows = [];
+    for (let i = 0; i < acts.length; i++) {
+      out.innerHTML = `<p class="note">Analyse ${i + 1} / ${acts.length}…</p>`;
+      const { act, time, hr } = await getData(String(acts[i].id));
+      if (!time || !hr) continue;
+      const r = calc(time, hr, p);
+      rows.push({ a: act, r, m: act.calories || 0 });
+    }
+    const withM = rows.filter(x => x.m > 0);
+    const ratio = withM.length ? withM.reduce((s, x) => s + x.m, 0) / withM.reduce((s, x) => s + x.r.total, 0) : null;
+    out.innerHTML = `<div class="card">
+      ${ratio ? `<p>En moyenne, la montre annonce <b>${ratio >= 1 ? '+' : ''}${Math.round((ratio - 1) * 100)} %</b> par rapport au recalcul.</p>` : '<p class="note">La montre ne fournit pas de calories pour ces séances.</p>'}
+      <table><thead><tr><th>Séance</th><th>Montre</th><th>Recalcul</th></tr></thead><tbody>
+      ${rows.map(x => `<tr><td>${esc(fmtDate(x.a.start_date_local))} · ${esc(sport(x.a))}</td><td>${x.m ? kcal(x.m) : '—'}</td><td>${kcal(x.r.total)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  } catch (e) { out.innerHTML = ''; msg(e.message, true); }
+  $('cmp').disabled = false;
+});
+
+/* ---------- Démarrage ---------- */
+loadProfil();
+handleReturn().catch(e => msg(e.message, true)).finally(render);
+}
+</script>
+</body>
+</html>
